@@ -1,0 +1,22 @@
+[package]
+name = "parquet-governance"
+version = "0.1.0"
+edition = "2021"
+description = "Parquet dataset tooling on DataFusion and arrow-rs: layout report, SQL with pruning, and deletion propagation with a lineage record"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+datafusion = "56"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "pq-gov"
+path = "src/main.rs"
