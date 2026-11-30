@@ -46,4 +46,6 @@ Run on 2026-11-30 on a laptop: 8 files, 1,600,000 rows, 26,256,044 bytes, 10 row
 - Compaction command that follows the layout advice.
 - Lineage across multiple transforms, not only deletes.
 
+Site: https://gerardrecinto.github.io/parquet-governance/
+
 MIT licensed.
