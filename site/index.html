@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>parquet-governance: verified deletion and layout advice for Parquet, in Rust</title>
+<meta name="description" content="pq-gov is a Rust CLI on Apache DataFusion and arrow-rs: Parquet layout report, SQL with filter pushdown, and deletion propagation with a hash-linked lineage record.">
+<link rel="canonical" href="https://gerardrecinto.github.io/parquet-governance/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#0b0f14">
+<meta property="og:type" content="website"><meta property="og:title" content="parquet-governance"><meta property="og:description" content="pq-gov is a Rust CLI on Apache DataFusion and arrow-rs: Parquet layout report, SQL with filter pushdown, and deletion propagation with a hash-linked lineage record."><meta property="og:url" content="https://gerardrecinto.github.io/parquet-governance/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "parquet-governance", "codeRepository": "https://github.com/gerardrecinto/parquet-governance", "programmingLanguage": "Rust", "author": {"@type": "Person", "name": "Gerard Louis Recinto"}, "license": "https://opensource.org/licenses/MIT"}</script>
+<style>
+:root{--bg:#0b0f14;--bg2:#10161d;--card:#121921;--line:#1f2a35;--fg:#e8eef4;--muted:#93a3b4;--accent:#f59e0b;--accent2:#38bdf8;--ok:#10b981}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f7f9fb;--bg2:#eef2f6;--card:#fff;--line:#dbe3ea;--fg:#0f1720;--muted:#53657a;--accent:#b45309;--accent2:#0284c7;--ok:#059669}}
+:root[data-theme=light]{--bg:#f7f9fb;--bg2:#eef2f6;--card:#fff;--line:#dbe3ea;--fg:#0f1720;--muted:#53657a;--accent:#b45309;--accent2:#0284c7;--ok:#059669}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:5rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 1rem/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent2)}code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+code{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:.1em .4em}
+pre{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:1rem;overflow-x:auto;margin:0;line-height:1.5}pre code{background:none;border:0;padding:0}
+.wrap{max-width:1080px;margin:0 auto;padding:0 1.25rem}
+header.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:1.25rem;height:3.6rem}.brand{font-weight:700;color:var(--fg);text-decoration:none}
+.nav a.l{color:var(--muted);text-decoration:none;font-size:.92rem}.nav a.l:hover{color:var(--fg)}.sp{flex:1}
+@media(max-width:760px){.nav a.l{display:none}}
+.icon,.btn{font:inherit;cursor:pointer}.icon{background:none;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:.3rem .6rem}
+.btn{display:inline-block;padding:.65rem 1.1rem;border-radius:10px;border:1px solid var(--line);color:var(--fg);text-decoration:none;font-weight:600;background:var(--card)}
+.btn.primary{background:var(--accent);color:#04201c;border-color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.hero{padding:4.5rem 0 3rem;background:radial-gradient(900px 400px at 20% -10%,color-mix(in srgb,var(--accent) 16%,transparent),transparent)}
+h1{font-size:clamp(2rem,5vw,3.3rem);line-height:1.1;letter-spacing:-.03em;margin:0 0 1rem;max-width:20ch}
+.lead{color:var(--muted);font-size:1.15rem;max-width:64ch;margin:0 0 1.6rem}.row{display:flex;flex-wrap:wrap;gap:.7rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.6rem 0 0;padding:0;list-style:none}
+.chips li{font-size:.82rem;border:1px solid var(--line);border-radius:999px;padding:.2rem .7rem;color:var(--muted);background:var(--card)}
+section{padding:3rem 0;border-top:1px solid var(--line)}h2{font-size:1.6rem;letter-spacing:-.02em;margin:0 0 .5rem}
+.sub{color:var(--muted);margin:0 0 1.6rem;max-width:72ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem}.card h3{margin:.1rem 0 .4rem;font-size:1.02rem}.card p{margin:0 0 .5rem;color:var(--muted);font-size:.94rem}
+.stat b{display:block;font-size:2rem;letter-spacing:-.02em;color:var(--accent)}.stat span{color:var(--muted);font-size:.9rem}
+.tag{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-weight:700}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:.94rem}
+th,td{text-align:left;padding:.65rem .9rem;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;background:var(--bg2)}tr:last-child td{border-bottom:0}
+.ok{color:var(--ok);font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.2rem}
+.steps{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.steps button{font:inherit;cursor:pointer;background:var(--bg2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:.5rem .8rem}
+.steps button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--bg2))}
+label{display:block;font-size:.9rem;font-weight:600;margin:.8rem 0 .2rem}input[type=range]{width:100%;accent-color:var(--accent)}output{color:var(--accent);font-weight:700}
+.flow{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem}.flow svg{min-width:720px;width:100%;height:auto}
+.flow text{fill:var(--fg);font:600 12px system-ui,sans-serif}.flow .m{fill:var(--muted);font-weight:400;font-size:10.5px}
+.flow rect.b{fill:var(--bg2);stroke:var(--line)}.flow rect.a{fill:color-mix(in srgb,var(--accent) 14%,var(--bg2));stroke:var(--accent)}.flow path{stroke:var(--muted);fill:none;stroke-width:1.4}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}@media(max-width:760px){.cols{grid-template-columns:1fr}}
+footer{padding:2rem 0;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header class="nav"><div class="wrap"><a class="brand" href="#top">parquet-governance</a><a class="l" href="#proof">Run</a><a class="l" href="#advisor">Advisor</a><a class="l" href="#forget">Forget</a><a class="l" href="#tests">Tests</a><a class="l" href="#run">Try it</a><span class="sp"></span>
+<a class="l" href="https://github.com/gerardrecinto/parquet-governance">GitHub</a><button class="icon" id="theme" aria-label="Toggle light and dark theme">Theme</button></div></header>
+<main id="top">
+<section class="hero" style="border-top:0"><div class="wrap">
+<span class="tag">Rust &middot; DataFusion &middot; arrow-rs &middot; Parquet</span>
+<h1>Delete a person's rows from every Parquet file, and prove it</h1>
+<p class="lead"><code>pq-gov</code> reports Parquet layout from the footers, runs SQL with filter pushdown, and removes subject ids across a dataset. It verifies nothing is left and writes a lineage record that links every output file to its input by SHA-256.</p>
+<div class="row"><a class="btn primary" href="#advisor">Try the layout advisor</a><a class="btn" href="https://github.com/gerardrecinto/parquet-governance">View the code</a></div>
+<ul class="chips"><li>Rust</li><li>Apache DataFusion</li><li>arrow-rs</li><li>Parquet</li><li>Lineage</li><li>Deletion compliance</li></ul></div></section>
+<section id="proof"><div class="wrap"><h2>A real run</h2><p class="sub">1,600,000 rows in 8 files (26,256,044 bytes), 10 row groups per file, generated by <code>pq-gov gen</code>.</p>
+<div class="grid"><div class="card stat"><b>480</b><span>rows removed for 3 ids across 8 files</span></div><div class="card stat"><b>0.34 s</b><span>to rewrite, verify and write lineage</span></div><div class="card stat"><b>6 / 6</b><span>integration tests, clippy clean</span></div></div>
+<div style="display:flex;gap:.5rem;margin:1.4rem 0 .5rem"><button class="icon" data-copy="term">Copy</button></div>
+<pre><code id="term">$ pq-gov layout /tmp/demo/src --target-mb 128
+total: 8 files, 1600000 rows, 26256044 B
+advice: 8 of 8 files are under a quarter of the 134217728 byte target.
+        Compact into about 1 file(s) to cut per-object requests and listing time.
+
+$ pq-gov forget /tmp/demo/src --out /tmp/demo/out --ids 5,42,777
+removed 480 rows across 8 files; verified; lineage in lineage.json</code></pre></div></section>
+<section id="advisor"><div class="wrap"><h2>Layout advisor</h2><p class="sub">Same rule as <code>pq-gov layout</code>: a file under a quarter of the target size counts as small, and compaction is advised when more than half the files are small.</p>
+<div class="panel cols"><div>
+<label for="files">Files <output id="o-files">400</output></label><input id="files" type="range" min="2" max="2000" value="400">
+<label for="size">Average file size, MB <output id="o-size">12</output></label><input id="size" type="range" min="1" max="512" value="12">
+<label for="tgt">Target file size, MB <output id="o-tgt">128</output></label><input id="tgt" type="range" min="32" max="1024" step="32" value="128"></div>
+<div><div class="tag">Result</div><p id="r-sum"></p><p id="r-adv"></p></div></div></div></section>
+<section id="forget"><div class="wrap"><h2>How forget works</h2><div class="grid">
+<div class="card"><span class="tag">1</span><h3>Count per file</h3><p>DataFusion counts matching rows in each file before touching it.</p></div>
+<div class="card"><span class="tag">2</span><h3>Copy, rewrite or drop</h3><p>No match: copied byte for byte, same hash. Some: rewritten through a temp file and renamed. All: dropped.</p></div>
+<div class="card"><span class="tag">3</span><h3>Verify</h3><p>The output is scanned again. If any matching row remains, the command fails.</p></div>
+<div class="card"><span class="tag">4</span><h3>Lineage</h3><p>Each entry holds input and output SHA-256 and row counts. The ids are stored only as a count and a hash.</p></div></div></div></section>
+<section id="tests"><div class="wrap"><h2>Tests</h2><table><thead><tr><th>Case</th><th>Result</th></tr></thead><tbody>
+<tr><td>Only the requested ids are removed; other users unchanged; lineage counts match</td><td class="ok">pass</td></tr>
+<tr><td>Files without a match are copied byte for byte</td><td class="ok">pass</td></tr>
+<tr><td>A file where every row matches is dropped</td><td class="ok">pass</td></tr>
+<tr><td>A column name carrying SQL is rejected</td><td class="ok">pass</td></tr>
+<tr><td>Layout flags small files and small row groups</td><td class="ok">pass</td></tr>
+<tr><td>EXPLAIN shows the predicate pushed into the Parquet scan</td><td class="ok">pass</td></tr></tbody></table></div></section>
+<section id="run"><div class="wrap"><h2>Run it</h2><div style="display:flex;gap:.5rem;margin-bottom:.5rem"><button class="icon" data-copy="cmd">Copy</button></div>
+<pre><code id="cmd">git clone https://github.com/gerardrecinto/parquet-governance && cd parquet-governance
+cargo build --release
+target/release/pq-gov gen /tmp/demo/src --files 8 --rows 200000 --users 10000
+target/release/pq-gov layout /tmp/demo/src
+target/release/pq-gov forget /tmp/demo/src --out /tmp/demo/out --ids 5,42,777</code></pre></div></section>
+</main>
+<footer><div class="wrap">Gerard Louis Recinto &middot; <a href="https://github.com/gerardrecinto/parquet-governance">Source on GitHub</a> &middot; MIT licensed</div></footer>
+<script src="advisor.js"></script>
+<script>
+const r=document.documentElement,k='theme';const s=localStorage.getItem(k);if(s)r.dataset.theme=s;
+document.getElementById('theme').onclick=()=>{const d=r.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');const n=d==='light'?'dark':'light';r.dataset.theme=n;localStorage.setItem(k,n)};
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(document.getElementById(b.dataset.copy).innerText);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)});
+
+const $=id=>document.getElementById(id);
+function upd(){const a=advise(+$('files').value,+$('size').value,+$('tgt').value);
+$('o-files').textContent=$('files').value;$('o-size').textContent=$('size').value;$('o-tgt').textContent=$('tgt').value;
+$('r-sum').textContent=a.total_mb.toLocaleString()+' MB across '+a.files+' files. '+a.small+' are small.';
+$('r-adv').textContent=a.advice||'Layout is fine for this target: no compaction advised.'}
+['files','size','tgt'].forEach(i=>$(i).oninput=upd);upd();
+
+</script></body></html>
