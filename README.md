@@ -1,5 +1,7 @@
 # parquet-governance
 
+**Live site:** [https://gerardrecinto.github.io/parquet-governance/](https://gerardrecinto.github.io/parquet-governance/)
+
 `pq-gov` is a Rust CLI on Apache DataFusion and arrow-rs for Parquet datasets. It reports file layout, runs SQL with filter pushdown, and removes people's rows across every file with a verified, hash-linked lineage record.
 
 ## Commands
